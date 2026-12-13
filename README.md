@@ -1,33 +1,87 @@
+<div align="center">
+
 # PPT Review Workflow
 
-把一份汇报 PPT 的代表页先做成能试讲、能修改的样稿。确认后，按演示顺序替换指定页，保留原稿的备注、封面、留白和其余页面。
+**整套 PPT 都定稿了，明天上台，今晚只改 4 页。**
 
-适用于中文述职、课程答辩、作品展示。可配合 [PPT Master](https://github.com/hugohe3/ppt-master) 制作原生可编辑页面。本项目独立提供工作流程和局部合并脚本，上游工具需单独安装。
+*Redesign selected slides. Keep your speaker notes. Check the result.*
 
-## 作为 Skill 使用
+![Skill](https://img.shields.io/badge/Agent_Skill-SKILL.md-214ECC) ![Python](https://img.shields.io/badge/Python-3.10%2B-10203E) ![PPTX](https://img.shields.io/badge/PowerPoint-PPTX-C43E1C)
 
-把本仓库克隆到支持 SKILL.md 的客户端技能目录下，目录名使用 ppt-review-workflow。以 Codex 的默认用户目录为例，先进入 ~/.codex/skills，然后执行
+[快速开始](#快速开始) · [复制提示词](#复制提示词) · [合并脚本](#合并脚本) · [查看 Skill](SKILL.md)
 
-    git clone https://github.com/tang-86/ppt-review-workflow.git
+</div>
 
-新对话中试试以下提示词。
+PPT Review Workflow 是一套给 **已有 PPT 改版** 的中文 Agent Skill。你指定哪几页要改、哪些内容必须保留，AI 先用真实素材做出可编辑样稿。确认之后，把新页放回原位，沿用原稿的讲者备注，再逐页检查成稿。
 
-> 用 $ppt-review-workflow 优化这份年度汇报。先做方向、分工、作品、反思四页。保留真实照片，作品区用深蓝衬底，页眉保持白色。给我可编辑样稿和预览。
+> **一次真实汇报中的测试**  
+> 26 页底稿，替换第 5、7、16、21 页。用同一渲染器、同一尺寸对比，4 页与确认样稿逐像素一致，另外 22 页与原稿一致。26 页备注均保留。  
+> 这是一次静态画面对比，动画和转场仍需在实际演示设备上试播。
 
-> 把确认的四页按顺序替换到原稿第 3、6、9、12 页。保留讲稿和其余页面，比较替换前后的渲染结果。
+## 为什么做这个工具
 
-## 单独运行合并脚本
+我们在一次汇报里遇到过一个很具体的问题。样稿上的蓝色标题，合回完整版后变成了紫色。文字没变，图片没丢，但放在一起看，像两套 PPT。
 
-使用 Python 3.10 或更新版本。在仓库根目录运行
+原因藏在主题里。同一个颜色编号，在两份母版上可能代表两种颜色。字体也会随主题变化。这个项目把**固定样稿配色和字体、保留原稿备注、合并后重新渲染**放进了同一套流程。
 
-    python -m pip install lxml
-    python -m unittest discover -s tests
-    python scripts/merge.py original.pptx sample.pptx result.pptx 3 6 9 12
+| 你想保留的 | 合并时怎么处理 |
+| --- | --- |
+| 已经背熟的讲稿 | 目标页继续使用底稿备注，样稿备注不会覆盖它 |
+| 确认过的视觉效果 | 将支持的主题颜色和字体引用转换为具体色值与字体名 |
+| 样稿的可编辑性 | 保留原生文字、形状、嵌入图片、动画和转场 |
+| 定稿的封面、章节页和结尾 | 只替换指定页，按演示顺序计数，包含隐藏页 |
 
-样稿的第 1 页进入原稿第 3 页，依此类推。页码从 1 开始，包含隐藏页。输出文件必须尚不存在。保留原稿备注、隐藏状态和版式关系，替换目标页的正文、图片、动画与转场。样稿中的直接主题色和常见主题字体会转成明确值，降低跨模板偏色风险。
+## 快速开始
 
-## 适用边界
+**想让 AI 帮你改稿？** 把这句话发给支持安装 Skill 的助手。
 
-- 仅处理可信的普通 PPTX，建议使用相同画布尺寸和空白版式。支持显式背景、普通形状、文本与嵌入的 PNG/JPEG。复杂母版、图表、音视频、外链、特殊主题和占位符请用原生编辑器处理。
-- 脚本不会自动生成设计、安装 PPT Master 或渲染幻灯片。由使用 Skill 的助手负责内容设计与导出检查。完整操作见 [SKILL.md](SKILL.md)。
-- 合并保留原始包内资源，可能包含未显示的媒体和讲稿。对外分享前请另做隐私检查。测试使用合成 XML，仅验证合并逻辑。请在实际播放设备核对字体与动画。
+> 请从 https://github.com/tang-86/ppt-review-workflow 安装 ppt-review-workflow，检查 Python 和 lxml 是否可用。先告诉我安装结果，暂时不要修改我的 PPT。
+
+也可以手动安装到 Codex 的默认技能目录。
+
+```bash
+git clone https://github.com/tang-86/ppt-review-workflow.git ~/.codex/skills/ppt-review-workflow
+python -m pip install lxml
+```
+
+新开对话，附上原稿和可用素材。需要 SVG 转原生 PPTX 时，可另行安装 [PPT Master](https://github.com/hugohe3/ppt-master)。只合并现成的两份 PPTX，直接用下面的 Python 脚本即可。
+
+## 复制提示词
+
+### ① 先看四页，再决定风格
+
+> 用 $ppt-review-workflow 优化我上传的汇报。先只做第 5、7、16、21 页，依次展示工作方向、团队分工、代表作品和工作反思。活动用实拍，作品用原图，缺少的素材请标出来。交付可编辑样稿和四页总览，先别改全稿。
+
+### ② 保留作品的电影感，让翻页更连贯
+
+> 第 16 页的深蓝色很好看，但和前面的白底落差太大。保留白色页眉、标题位置和页边距，把深蓝收进海报与游戏画面所在的区域。其他三页保持原样。
+
+### ③ 定稿后，只换确认过的页
+
+> 把样稿第 1 至 4 页依次放回原稿第 5、7、16、21 页。保留底稿备注、双标识封面、第 20 页的留白和结束页合照。另存为新文件，逐页比对，告诉我哪些页有差异、哪些动效还没实机验证。
+
+## 合并脚本
+
+已有底稿和样稿时，在仓库根目录用 Python 3.10+ 运行。
+
+```bash
+python -m pip install lxml
+python -m unittest discover -s tests
+python scripts/merge.py original.pptx sample.pptx result.pptx 5 7 16 21
+```
+
+最后四个数字按顺序对应样稿的四页。脚本会拒绝重复页码、越界页码、画布尺寸不一致和覆盖已有输出。**渲染比对由使用 Skill 的助手另行执行**，脚本本身只做合并与结构检查。
+
+<details>
+<summary><strong>兼容范围与隐私提醒</strong></summary>
+
+- 仅处理可信的普通 PPTX。建议使用空白版式、单一主题样稿、显式背景、原生文本与形状、嵌入式 PNG/JPEG。
+- 遇到复杂母版、图表、音视频、外链、特殊主题或占位符，请用原生编辑器处理。目标设备缺少字体时，仍可能出现替换和换行变化。
+- 合并后的文件可能保留不再显示的旧媒体和讲者备注。公开分享前请单独检查隐私。
+- [单元测试](tests/test_merge.py)使用合成数据。仓库不包含真实汇报原稿和个人照片。
+
+</details>
+
+---
+
+如果它帮你少返工了一次，欢迎点亮 **Star ⭐**。遇到变色、错位或备注丢失，欢迎带上脱敏样例、软件版本和复现步骤[提交 Issue](https://github.com/tang-86/ppt-review-workflow/issues)。
